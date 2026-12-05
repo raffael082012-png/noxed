@@ -1485,7 +1485,7 @@ let proxyInitPromise = null;
         function buildWispPool() {
     const local = (location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/wisp/';
     // Vercel/static hosts have no /wisp/ backend — skip local first hop there
-    const isStatic = /vercel\.app$|netlify\.app$|pages\.dev$|github\.io$/i.test(location.hostname);
+    const isStatic = /vercel\.app$|netlify\.app$|pages\.dev$|github\.io$|onrender\.com$/i.test(location.hostname);
     const publicList = [
         'wss://wisp.mercurywork.shop/',
         'wss://anura.pro/',
