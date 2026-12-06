@@ -83,16 +83,25 @@ console.log("[NOXED DEBUG]", {
   }
 
   try {
-    // Scramjet v1 expects route() to validate and prepare the request before
-    // fetch() handles it. Bypassing route() can leave proxy navigations as a
-    // browser-level chrome-error page instead of a Scramjet response.
     if (!scramjet.route(event)) return fetch(event.request);
     return await scramjet.fetch(event);
   } catch (error) {
-    return new Response(`Scramjet proxy request failed: ${error?.message || error}`, {
-      status: 502,
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    console.error("[NOXED SCRAMJET ERROR]", {
+      url: url.href,
+      message: error?.message,
+      stack: error?.stack
     });
+
+    return new Response(
+      `Scramjet proxy request failed: ${error?.stack || error?.message || error}`,
+      {
+        status: 502,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store"
+        }
+      }
+    );
   }
 }
 
