@@ -47,6 +47,14 @@ async function ensureConfig() {
 }
 
 async function handleRequest(event) {
+  const requestUrl = new URL(event.request.url);
+
+console.log("[NOXED DEBUG]", {
+  url: requestUrl.href,
+  pathname: requestUrl.pathname,
+  mode: event.request.mode,
+  destination: event.request.destination
+});
   const url = new URL(event.request.url);
   const isScramjetRequest =
     url.origin === self.location.origin &&
