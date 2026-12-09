@@ -1002,6 +1002,31 @@
             { name:"Penalty Shooters 2", url:"https://www.crazygames.com/game/penalty-shooters-2", cover:"https://image.thum.io/get/width/600/crop/600/noanimate/https://www.crazygames.com/game/penalty-shooters-2" }
         ];
 
+        // Generate local SVG covers so game cards never depend on third-party image hosts.
+        function makeGameCover(name) {
+            const palettes = [
+                ['#24104b', '#8b5cf6'], ['#102a43', '#38bdf8'], ['#3b1028', '#fb7185'],
+                ['#12352b', '#34d399'], ['#39220c', '#fbbf24'], ['#202044', '#818cf8']
+            ];
+            const hash = Array.from(name).reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+            const [start, end] = palettes[hash % palettes.length];
+            const initials = name.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+            const label = name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+                <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${start}"/><stop offset="1" stop-color="${end}"/></linearGradient></defs>
+                <rect width="600" height="600" fill="url(#g)"/>
+                <circle cx="490" cy="115" r="180" fill="#fff" opacity=".08"/>
+                <circle cx="80" cy="540" r="230" fill="#05030b" opacity=".2"/>
+                <path d="M0 420 Q180 300 330 430 T600 380 V600 H0Z" fill="#05030b" opacity=".22"/>
+                <text x="300" y="305" text-anchor="middle" font-family="Arial,sans-serif" font-size="172" font-weight="800" fill="#fff" opacity=".94">${initials || 'G'}</text>
+                <text x="300" y="510" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#fff">${label}</text>
+                <text x="300" y="552" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" letter-spacing="8" fill="#fff" opacity=".7">NOXED ARCADE</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        gamesList.forEach(game => { game.cover = makeGameCover(game.name); });
+
         function getCoverFallback(name) {
             return `https://via.placeholder.com/400x400/1a1028/a78bfa?text=${encodeURIComponent(name)}`;
         }
