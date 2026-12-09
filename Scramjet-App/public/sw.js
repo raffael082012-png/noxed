@@ -21,36 +21,6 @@ async function handleRequest(event) {
     destination: event.request.destination
   });
 
-  // Brave Search can create root-relative lazy-loaded chunks (for example
-  // /chunks/<hash>.js). Inside the proxy those otherwise resolve against
-  // Noxed's own origin. Re-route only those requests when the referrer is
-  // a proxied Brave Search page.
-  if (
-    url.origin === self.location.origin &&
-    url.pathname.startsWith("/chunks/") &&
-    event.request.method === "GET"
-  ) {
-    const referrer = event.request.referrer;
-    try {
-      const referrerUrl = new URL(referrer);
-      if (referrerUrl.origin === self.location.origin &&
-          referrerUrl.pathname.startsWith("/scramjet/")) {
-        const encodedTarget = referrerUrl.pathname.slice("/scramjet/".length);
-        const bravePageUrl = new URL(decodeURIComponent(encodedTarget));
-        if (bravePageUrl.hostname === "search.brave.com") {
-          const braveAssetUrl = new URL(url.pathname + url.search, "https://search.brave.com");
-          const proxyAssetUrl = new URL(
-            "/scramjet/" + encodeURIComponent(braveAssetUrl.href),
-            self.location.origin
-          );
-          return Response.redirect(proxyAssetUrl.href, 302);
-        }
-      }
-    } catch (error) {
-      console.warn("[NOXED BRAVE CHUNK ROUTE] Could not resolve chunk URL:", error);
-    }
-  }
-
   const isScramjetRequest =
     url.origin === self.location.origin &&
     (url.pathname.startsWith("/scramjet/") ||
