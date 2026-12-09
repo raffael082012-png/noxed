@@ -1638,7 +1638,8 @@ async function initializeProxy() {
             await navigator.serviceWorker.register('./sw.js', { scope: './' });
         }
     } catch (e) {
-        console.warn('[noxveil] SW register failed', e);
+        console.error('[noxveil] Service worker registration failed; stopping proxy initialization.', e);
+        return false;
     }
 
     try {
