@@ -1571,7 +1571,16 @@ let proxyInitPromise = null;
     ];
     const pool = isStatic ? publicList.slice() : [local].concat(publicList);
     const saved = localStorage.getItem('nv_wisp');
-    if (saved) return [saved].concat(pool.filter(u => u !== saved));
+
+    // Render has its own Wisp server. Always try it first instead of
+    // trusting a previously saved public endpoint that may no longer work.
+    if (!isStatic) return pool;
+
+    // Static hosts have no local Wisp server, so reuse a saved public
+    // endpoint only when it is still one of the configured options.
+    if (saved && publicList.includes(saved)) {
+        return [saved].concat(pool.filter(u => u !== saved));
+    }
     return pool;
 }
 
