@@ -17,7 +17,7 @@ logging.set_level(logging.INFO);
 Object.assign(wisp.options, {
 	allow_udp_streams: false,
 	
-	dns_servers: ["1.1.1.3", "1.0.0.3"],
+	dns_servers: ["1.1.1.1", "8.8.8.8"],
 });
 
 const fastify = Fastify({
