@@ -8,7 +8,7 @@ async function registerSW() {
   // Change the script URL when shipping a worker fix so browsers with a stale
   // active worker install this build instead of continuing to control with it.
   const registration = await navigator.serviceWorker.register(
-        "/sw.js?v=noxveil-brave-fix-20261208-1",
+        "/sw.js?v=noxveil-wisp-probe-20261208-2",
     {
     scope: "/",
     updateViaCache: "none",
