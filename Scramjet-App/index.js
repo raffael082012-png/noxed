@@ -38,7 +38,8 @@ form.addEventListener("submit", async (event) => {
 	event.preventDefault();
 
 	try {
-		await registerSW(); if (!scramjetInitialized) { await scramjet.init(); scramjetInitialized = true; }
+		await registerSW(); if (!scramjetInitialized) { await scramjet.init(); console.log("[NOXED CONFIG CHECK]", scramjet);
+console.log("[NOXED CONFIG VALUE]", scramjet.config); scramjetInitialized = true; }
 	} catch (err) {
 		error.textContent = "Failed to register service worker.";
 		errorCode.textContent = err.toString();
