@@ -13,7 +13,7 @@ const publicPath = fileURLToPath(new URL("../public/", import.meta.url));
 
 // Wisp Configuration: Refer to the documentation at https://www.npmjs.com/package/@mercuryworkshop/wisp-js
 
-logging.set_level(logging.NONE);
+logging.set_level(logging.INFO);
 Object.assign(wisp.options, {
 	allow_udp_streams: false,
 	
@@ -32,11 +32,13 @@ const fastify = Fastify({
     const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
 
     if (pathname === "/wisp/") {
+        console.info("[NOXED WISP] WebSocket upgrade:", req.url);
         req.url = pathname;
         wisp.routeRequest(req, socket, head);
         return;
     }
 
+    console.warn("[NOXED WISP] Rejected WebSocket path:", req.url);
     socket.end();
 });
 	},
