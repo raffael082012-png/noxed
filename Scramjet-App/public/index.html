@@ -1587,6 +1587,37 @@ let proxyInitPromise = null;
 
 
 
+function probeWispEndpoint(url, timeoutMs = 5000) {
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        let opened = false;
+        let timer;
+        let ws;
+        const finish = (ok, error) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            try { ws?.close(1000, "Noxed transport probe complete"); } catch {}
+            if (ok) resolve(true);
+            else reject(error || new Error("Wisp WebSocket connection failed."));
+        };
+        try {
+            ws = new WebSocket(url);
+            timer = setTimeout(() => finish(false, new Error("Wisp WebSocket timed out.")), timeoutMs);
+            ws.addEventListener("open", () => {
+                opened = true;
+                finish(true);
+            }, { once: true });
+            ws.addEventListener("error", () => finish(false, new Error("Wisp WebSocket could not connect.")), { once: true });
+            ws.addEventListener("close", () => {
+                if (!opened) finish(false, new Error("Wisp WebSocket closed before connecting."));
+            }, { once: true });
+        } catch (error) {
+            finish(false, error);
+        }
+    });
+}
+
 async function initializeProxy() {
     if (proxyReady && scramjet) return true;
 
@@ -1635,20 +1666,26 @@ async function initializeProxy() {
 
         for (const wispUrl of pool) {
             try {
+                // setTransport configures BareMux; it does not verify the
+                // Wisp WebSocket is reachable. Test the actual endpoint first.
+                await probeWispEndpoint(wispUrl);
                 await baremuxConn.setTransport(
                     '/libcurl/index.mjs',
                     [{ websocket: wispUrl }]
                 );
-
                 localStorage.setItem('nv_wisp', wispUrl);
+                console.info('[noxveil] Wisp WebSocket accepted:', wispUrl);
                 connected = true;
                 break;
             } catch (e) {
-                console.warn('[noxveil] wisp fail', wispUrl, e && e.message);
+                console.warn('[noxveil] Wisp endpoint unavailable; trying next:', wispUrl, e && e.message);
+                if (localStorage.getItem('nv_wisp') === wispUrl) {
+                    localStorage.removeItem('nv_wisp');
+                }
             }
         }
 
-        if (!connected) return false;
+                if (!connected) return false;
 
         proxyReady = true;
         return true;
