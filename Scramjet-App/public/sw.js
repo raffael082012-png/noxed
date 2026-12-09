@@ -92,16 +92,20 @@ console.log("[NOXED DEBUG]", {
       stack: error?.stack
     });
 
-    return new Response(
-      `Scramjet proxy request failed: ${error?.stack || error?.message || error}`,
-      {
-        status: 502,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "no-store"
-        }
+    const details = [
+      "Scramjet proxy request failed",
+      `URL: ${url.href}`,
+      `Error: ${error?.message || error}`,
+      `Stack: ${error?.stack || "not available"}`
+    ].join("\\n");
+
+    return new Response(details, {
+      status: 502,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store"
       }
-    );
+    });
   }
 }
 
