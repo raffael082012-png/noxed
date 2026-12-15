@@ -1556,82 +1556,32 @@
 
         let scramjet = null, baremuxConn = null, proxyReady = false;
 let proxyInitPromise = null;
-        function buildWispPool() {
-    const local = (location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/wisp/';
-    // Noxed runs its own Wisp backend on Render at /wisp/.
-    // Skip local only on static hosts without the Node backend.
-    const isStatic = /vercel\.app$|netlify\.app$|pages\.dev$|github\.io$/i.test(location.hostname);
-    const publicList = [
-        'wss://wisp.mercurywork.shop/',
-        'wss://anura.pro/',
-        'wss://wisp.ritters.live/',
-        'wss://wisp.uptime.morningstar1337.me/',
-        'wss://wisp.reallygoodservers.com/',
-        'wss://wisp.smartguy.online/'
-    ];
-    const pool = isStatic ? publicList.slice() : [local].concat(publicList);
-    const saved = localStorage.getItem('nv_wisp');
 
-    // Render has its own Wisp server. Always try it first instead of
-    // trusting a previously saved public endpoint that may no longer work.
-    if (!isStatic) return pool;
-
-    // Static hosts have no local Wisp server, so reuse a saved public
-    // endpoint only when it is still one of the configured options.
-    if (saved && publicList.includes(saved)) {
-        return [saved].concat(pool.filter(u => u !== saved));
-    }
-    return pool;
-}
-
-
-
-
-function probeWispEndpoint(url, timeoutMs = 5000) {
-    return new Promise((resolve, reject) => {
-        let settled = false;
-        let opened = false;
-        let timer;
-        let ws;
-        const finish = (ok, error) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            try { ws?.close(1000, "Noxed transport probe complete"); } catch {}
-            if (ok) resolve(true);
-            else reject(error || new Error("Wisp WebSocket connection failed."));
-        };
-        try {
-            ws = new WebSocket(url);
-            timer = setTimeout(() => finish(false, new Error("Wisp WebSocket timed out.")), timeoutMs);
-            ws.addEventListener("open", () => {
-                opened = true;
-                finish(true);
-            }, { once: true });
-            ws.addEventListener("error", () => finish(false, new Error("Wisp WebSocket could not connect.")), { once: true });
-            ws.addEventListener("close", () => {
-                if (!opened) finish(false, new Error("Wisp WebSocket closed before connecting."));
-            }, { once: true });
-        } catch (error) {
-            finish(false, error);
-        }
-    });
+function getWispUrl() {
+    const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${scheme}//${location.host}/wisp/`;
 }
 
 async function initializeProxy() {
     if (proxyReady && scramjet) return true;
-    if (typeof $scramjetLoadController !== 'function' || typeof BareMux === 'undefined') return false;
-
-    // Match the official Scramjet-App startup sequence.
-    try {
-        if (typeof registerSW === 'function') await registerSW();
-        else await navigator.serviceWorker.register('./sw.js', { scope: './' });
-    } catch (e) {
-        console.error('[noxveil] Service worker registration failed.', e);
+    if (typeof $scramjetLoadController !== 'function' || typeof BareMux === 'undefined') {
+        console.error('[NOXED] Scramjet or BareMux failed to load.');
         return false;
     }
 
+    // The service worker must be registered before the Scramjet controller
+    // is initialized. Keep this order consistent with the upstream demo.
     try {
+        if (typeof registerSW === 'function') {
+            await registerSW();
+        } else {
+            throw new Error('registerSW() is unavailable.');
+        }
+
+        if (!navigator.serviceWorker.controller) {
+            throw new Error('The NOXED service worker is not controlling this page.');
+        }
+
         if (!scramjet) {
             const { ScramjetController } = $scramjetLoadController();
             scramjet = new ScramjetController({
@@ -1645,27 +1595,27 @@ async function initializeProxy() {
             await scramjet.init();
             window.scramjet = scramjet;
         }
-        if (!baremuxConn) baremuxConn = new BareMux.BareMuxConnection('/baremux/worker.js');
 
-        let connected = false;
-        for (const wispUrl of buildWispPool()) {
-            try {
-                await probeWispEndpoint(wispUrl);
-                await baremuxConn.setTransport('/libcurl/index.mjs', [{ websocket: wispUrl }]);
-                localStorage.setItem('nv_wisp', wispUrl);
-                console.info('[noxveil] Wisp transport configured:', wispUrl);
-                connected = true;
-                break;
-            } catch (e) {
-                console.warn('[noxveil] Wisp endpoint unavailable; trying next:', wispUrl, e?.message);
-                if (localStorage.getItem('nv_wisp') === wispUrl) localStorage.removeItem('nv_wisp');
-            }
+        if (!baremuxConn) {
+            baremuxConn = new BareMux.BareMuxConnection('/baremux/worker.js');
         }
-        if (!connected) return false;
+
+        const wispUrl = getWispUrl();
+        await baremuxConn.setTransport('/libcurl/index.mjs', [
+            { websocket: wispUrl }
+        ]);
+
+        localStorage.setItem('nv_wisp', wispUrl);
+        console.info('[NOXED] BareMux transport configured:', {
+            transport: '/libcurl/index.mjs',
+            websocket: wispUrl
+        });
+
         proxyReady = true;
         return true;
-    } catch (e) {
-        console.error('[noxveil] Proxy initialization failed:', e);
+    } catch (error) {
+        proxyReady = false;
+        console.error('[NOXED] Browser initialization failed:', error);
         return false;
     }
 }
