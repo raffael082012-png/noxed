@@ -1632,28 +1632,19 @@ async function initializeProxy() {
     }
 
     try {
-        if (typeof registerSW === 'function') {
-            await registerSW();
-        } else {
-            await navigator.serviceWorker.register('./sw.js', { scope: './' });
-        }
-    } catch (e) {
-        console.error('[noxveil] Service worker registration failed; stopping proxy initialization.', e);
-        return false;
-    }
-
-    try {
+        // Initialize Scramjet before registering the service worker, matching
+        // the upstream demo's startup sequence.
         if (!scramjet) {
             const { ScramjetController } = $scramjetLoadController();
 
             scramjet = new ScramjetController({
-    prefix: '/scramjet/',
-    files: {
-        wasm: '/scram/scramjet.wasm.wasm',
-        all: '/scram/scramjet.all.js',
-        sync: '/scram/scramjet.sync.js'
-    }
-});
+                prefix: '/scramjet/',
+                files: {
+                    wasm: '/scram/scramjet.wasm.wasm',
+                    all: '/scram/scramjet.all.js',
+                    sync: '/scram/scramjet.sync.js'
+                }
+            });
             await scramjet.init();
             window.scramjet = scramjet;
         }
@@ -1662,20 +1653,20 @@ async function initializeProxy() {
             baremuxConn = new BareMux.BareMuxConnection('/baremux/worker.js');
         }
 
+        // Configure BareMux before the service worker is ready so proxied
+        // requests cannot race transport initialization.
         const pool = buildWispPool();
         let connected = false;
 
         for (const wispUrl of pool) {
             try {
-                // setTransport configures BareMux; it does not verify the
-                // Wisp WebSocket is reachable. Test the actual endpoint first.
                 await probeWispEndpoint(wispUrl);
                 await baremuxConn.setTransport(
                     '/libcurl/index.mjs',
                     [{ websocket: wispUrl }]
                 );
                 localStorage.setItem('nv_wisp', wispUrl);
-                console.info('[noxveil] Wisp WebSocket accepted:', wispUrl);
+                console.info('[noxveil] Wisp transport configured:', wispUrl);
                 connected = true;
                 break;
             } catch (e) {
@@ -1686,13 +1677,18 @@ async function initializeProxy() {
             }
         }
 
-                if (!connected) return false;
+        if (!connected) return false;
+
+        if (typeof registerSW === 'function') {
+            await registerSW();
+        } else {
+            await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        }
 
         proxyReady = true;
         return true;
-
     } catch (e) {
-        console.warn('[noxveil] ensureProxy', e);
+        console.error('[noxveil] Proxy initialization failed:', e);
         return false;
     }
 }
