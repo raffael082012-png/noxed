@@ -8,7 +8,7 @@ async function registerSW() {
   // Change the script URL when shipping a worker fix so browsers with a stale
   // active worker install this build instead of continuing to control with it.
   const registration = await navigator.serviceWorker.register(
-        "/sw.js?v=noxveil-scramjet-1x-fetch-routing-20261214-2",
+        "/sw.js?v=noxveil-scramjet-upstream-1.1.0-20261214-3",
     {
     scope: "/",
     updateViaCache: "none",
